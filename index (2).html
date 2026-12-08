@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KEIDO sofa: solo assembly guide</title>
+<meta name="claude:search" content="Interactive 3D step-by-step assembly guide for a KEIDO wooden-frame sofa, opened from a QR code in the product box. Parts animate into place in five steps: attach legs, flip, seat cushion, back cushions. Chunky rounded look, drag to rotate. Similar to IKEA-style assembly instructions.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9e7e2;--card:#fbfaf7;--ink:#1c1a1b;--mute:#615c54;--line:#d8d4cb;--acc:#f1d63d;--accink:#1c1a1b;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1a1b;--card:#292726;--ink:#f3efe6;--mute:#aaa498;--line:#3b3836}}
+:root[data-theme="dark"]{--bg:#1c1a1b;--card:#292726;--ink:#f3efe6;--mute:#aaa498;--line:#3b3836}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:Fredoka,"Trebuchet MS",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:baseline;gap:12px;padding:12px 18px 0}
+.logo{font-weight:700;font-size:26px;letter-spacing:.02em}
+.logo i{display:inline-block;width:.26em;height:.26em;border-radius:50%;background:var(--acc);margin-left:.08em;vertical-align:.7em}
+header span{color:var(--mute);font-size:14px}
+#stage{flex:1;min-height:0;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#sw{position:absolute;top:10px;right:14px;display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute)}
+#sw button{width:30px;height:30px;min-height:0;padding:0;border-radius:50%;border:3px solid var(--bg)}
+#sw button.on{outline:3px solid var(--ink);outline-offset:1px}
+#hint{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:12px;color:var(--mute);pointer-events:none}
+#card{background:var(--card);border-top:1px solid var(--line);padding:14px 18px 16px;border-radius:22px 22px 0 0}
+.wrap{max-width:720px;margin:0 auto}
+#dots{display:flex;gap:6px;margin-bottom:10px}
+#dots b{flex:1;height:6px;border-radius:3px;background:var(--line);cursor:pointer}
+#dots b.on{background:var(--acc)}
+#step{font-size:13px;color:var(--mute)}
+h2{font-size:24px;margin:2px 0 6px;font-weight:700}
+#body{font-size:15px;line-height:1.45;margin:0 0 8px;font-family:system-ui,sans-serif}
+#body ul{margin:6px 0 0;padding-left:20px}
+#tip{font-size:14px;line-height:1.4;background:color-mix(in srgb,var(--acc) 22%,transparent);border-radius:12px;padding:8px 12px;margin:0 0 12px;font-family:system-ui,sans-serif}
+#tip b{font-family:Fredoka,sans-serif}
+.nav{display:flex;gap:10px}
+button{font:inherit;font-weight:700;font-size:16px;border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:999px;padding:10px 20px;cursor:pointer;min-height:46px}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#next{flex:1;background:var(--acc);border-color:var(--acc);color:var(--accink)}
+button:disabled{opacity:.35;cursor:default}
+@media (max-height:640px){#body{font-size:14px}h2{font-size:20px}}
+</style>
+</head>
+<body>
+<header><div class="logo">KEIDO<i></i></div><span>Solo assembly guide · about 25 min · no helper needed</span></header>
+<div id="stage"><div id="sw"><span>Cushion color</span></div><div id="hint">Drag to rotate · scroll to zoom</div></div>
+<div id="card"><div class="wrap">
+<div id="dots"></div>
+<div id="step"></div>
+<h2 id="title"></h2>
+<div id="body"></div>
+<p id="tip"></p>
+<div class="nav"><button id="prev">Back</button><button id="replay" title="Replay this step">Replay</button><button id="next">Next step</button></div>
+</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const T=THREE,$=id=>document.getElementById(id);
+const stage=$('stage'),R=new T.WebGLRenderer({antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.shadowMap.enabled=true;stage.prepend(R.domElement);
+const S=new T.Scene(),cam=new T.PerspectiveCamera(32,1,1,300);
+S.add(new T.HemisphereLight(0xffffff,0x9a9080,.95));
+const sun=new T.DirectionalLight(0xffffff,.75);sun.position.set(14,32,20);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,far:90});S.add(sun);
+const floor=new T.Mesh(new T.PlaneGeometry(300,300),new T.ShadowMaterial({opacity:.2}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;S.add(floor);
+
+const WOOD=0xdcae6c,DARK=0x5a3f22,GREY=0x7b7f86;
+const mat=c=>new T.MeshStandardMaterial({color:c,roughness:.8});
+const CUSH=[],cm=()=>{const m=mat(GREY);CUSH.push(m);return m};
+const box=(w,h,d,m,x=0,y=0,z=0)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;return o};
+const parts=[];
+const QI=new T.Quaternion(),E=(x,y,z)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z));
+function part(obj,step,order,base,L,parkP,parkQ,arc){
+  const mats=[];obj.traverse(o=>{if(o.material)mats.push(o.material)});
+  S.add(obj);parts.push({obj,step,order,base,L,parkP,parkQ,arc,mats,t:base&&step===0?1:0,goal:base&&step===0?1:0,delay:0});
+}
+const LM=(x,y,z,q)=>new T.Matrix4().compose(new T.Vector3(x,y,z),q||QI,new T.Vector3(1,1,1));
+
+// frame (always on the floor, starts upside down)
+{const m=mat(WOOD),g=new T.Group();g.add(box(20,.9,8,m));
+ [-6.5,0,6.5].forEach(x=>g.add(box(3,.04,.45,mat(DARK),x,.46,-3)));
+ [-1,1].forEach(a=>[-1,1].forEach(b=>{const s=new T.Mesh(new T.CylinderGeometry(.65,.65,.04,24),mat(DARK));s.position.set(a*8.4,-.46,b*2.6);g.add(s)}));
+ part(g,0,0,true,LM(0,3.65,0),new T.Vector3(),QI,0)}
+// legs
+let li=0;[-1,1].forEach(sx=>[-1,1].forEach(sz=>{
+ const g=new T.Group(),m=new T.Mesh(new T.CylinderGeometry(.55,.36,3.3,24),mat(WOOD));m.castShadow=true;g.add(m);
+ part(g,1,li,true,LM(sx*8.4,1.6,sz*2.6,E(-.15*sz,0,.2*sx)),new T.Vector3(-6+4*li,.55,9),E(0,0,Math.PI/2),5);li++}));
+// seat cushion
+part(box(19,2.2,6,cm()),3,0,false,LM(0,5.21,.8),new T.Vector3(0,1.1,16),QI,6);
+// back cushions (wooden tab slides into the slot)
+[-6.5,0,6.5].forEach((x,i)=>{const g=new T.Group();g.add(box(6.2,6.8,1.5,cm(),0,3.8,0),box(2,1,.35,mat(WOOD),0,-.1,0));
+ part(g,4,i,false,LM(x,4.1,-3,E(-.2,0,0)),new T.Vector3(x,.75,-14.8),E(Math.PI/2,0,0),8)});
+
+// cushion colors from the KEIDO palette
+const COLS=[['Blue',0x3b7690],['Green',0x14684e],['Red',0xb8182f],['Yellow',0xf1d63d]];
+COLS.forEach(([n,c],i)=>{const b=document.createElement('button');b.title=n;b.setAttribute('aria-label',n+' cushions');b.style.background='#'+c.toString(16).padStart(6,'0');
+ b.onclick=()=>{CUSH.forEach(m=>m.color.setHex(c));[...$('sw').querySelectorAll('button')].forEach(x=>x.classList.toggle('on',x===b))};$('sw').appendChild(b);if(!i)b.click()});
+// steps
+const STEPS=[
+{t:'Check what’s in the box',b:'Open the carton and lay every part on the floor. Use the flattened carton as a soft mat. You should have:<ul><li>1 wooden frame</li><li>4 legs</li><li>1 long seat cushion</li><li>3 back cushions with wooden tabs</li></ul>',tip:'The frame is the big wooden slab. The dark discs on its underside are the leg sockets.'},
+{t:'Attach the four legs',b:'The frame lies upside down, so the sockets face up. Lower each leg into its socket with the wide end first, twist until snug, then finish with the hex key.',tip:'Work one corner at a time. The frame stays put on the carton, so you don’t need anyone to hold it.'},
+{t:'Roll the sofa onto its legs',b:'Grip the frame low, not the legs. Tilt it onto one long edge, then let it roll over onto its feet. Press down on each corner to check it sits flat.',tip:'Slide a long edge against a wall first. It stops the frame from sliding, so one person can do this safely.'},
+{t:'Lay the seat cushion',b:'Set the long cushion on the frame with the straps at the back. Tie the two straps underneath so it can’t shift.',tip:'Leave the dark slots at the back edge uncovered. The next step needs them.'},
+{t:'Click in the back cushions',b:'Each back cushion has a wooden tab. Slide it into a slot at the back of the frame and push down until it seats. Start from the left and work right.',tip:'Lean the cushion back a little as you push. The tab slides in more easily at that angle.'},
+{t:'All done. Sit down.',b:'Give the sofa a gentle wobble. If a leg moves, tighten it with the hex key. Then remove the carton and enjoy it.',tip:'Stuck on a step? Reply to your order email with a photo and we’ll help.'}];
+let cur=0,flip=Math.PI,flipGoal=Math.PI;
+const dots=$('dots');STEPS.forEach((s,i)=>{const b=document.createElement('b');b.onclick=()=>go(i);b.title=s.t;dots.appendChild(b)});
+function go(n){
+ cur=Math.max(0,Math.min(STEPS.length-1,n));flipGoal=cur>=2?0:Math.PI;
+ parts.forEach(p=>{const g=cur>=p.step?1:0;if(g!==p.goal){p.goal=g;p.delay=p.order*.4}});
+ const s=STEPS[cur];$('step').textContent='Step '+(cur+1)+' of '+STEPS.length;$('title').textContent=s.t;$('body').innerHTML=s.b;
+ $('tip').innerHTML='<b>Solo tip:</b> '+s.tip;[...dots.children].forEach((d,i)=>d.classList.toggle('on',i<=cur));
+ $('prev').disabled=cur===0;$('next').textContent=cur===STEPS.length-1?'Start over':'Next step';
+}
+$('next').onclick=()=>go(cur===STEPS.length-1?0:cur+1);$('prev').onclick=()=>go(cur-1);
+$('replay').onclick=()=>{parts.forEach(p=>{if(p.step===cur&&!(p.base&&p.step===0)){p.t=0;p.delay=p.order*.4}});if(cur===2)flip=Math.PI};
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')go(cur-1)});
+
+// camera: drag to orbit, wheel to zoom
+let az=.6,el=.62,zoom=1,drag=null,idle=0;
+const cv=R.domElement;
+cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'});
+cv.addEventListener('pointermove',e=>{if(!drag)return;az-=(e.clientX-drag[0])*.008;el=Math.max(.15,Math.min(1.3,el+(e.clientY-drag[1])*.005));drag=[e.clientX,e.clientY];idle=0});
+cv.addEventListener('pointerup',()=>{drag=null;cv.style.cursor='grab'});
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.6,Math.min(1.6,zoom*(1+e.deltaY*.001)))},{passive:false});
+let W=1,H=1;
+new ResizeObserver(()=>{W=stage.clientWidth||1;H=stage.clientHeight||1;R.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix()}).observe(stage);
+const DIST=[46,38,38,34,34,34],FOC=[[0,1,3],[0,2,0],[0,2.5,0],[0,3,0],[0,3.5,-1],[0,3.5,0]];
+let dist=46,foc=new T.Vector3(0,1,3);
+const M=new T.Matrix4(),RX=new T.Matrix4(),TR=new T.Matrix4(),HM=new T.Matrix4(),hp=new T.Vector3(),hq=new T.Quaternion(),hs=new T.Vector3();
+let last=performance.now();
+function tick(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;idle+=dt;
+ flip+=(flipGoal-flip)*(1-Math.exp(-dt*2.6));if(Math.abs(flipGoal-flip)<.002)flip=flipGoal;
+ M.makeTranslation(0,2.05+Math.sin(flip)*2.6,0).multiply(RX.makeRotationX(flip)).multiply(TR.makeTranslation(0,-2.05,0));
+ const pulse=.5+.5*Math.sin(now/260);
+ for(const p of parts){
+  if(p.delay>0)p.delay-=dt;else{const d=p.goal-p.t;p.t+=Math.sign(d)*Math.min(Math.abs(d),dt/1.3)}
+  const e=p.t*p.t*(3-2*p.t);
+  HM.copy(p.base?M:new T.Matrix4()).multiply(p.L).decompose(hp,hq,hs);
+  p.obj.position.lerpVectors(p.parkP,hp,e);p.obj.position.y+=Math.sin(Math.PI*e)*p.arc;
+  p.obj.quaternion.copy(p.parkQ).slerp(hq,e);
+  if(p.base&&p.step===0){p.obj.position.copy(hp);p.obj.quaternion.copy(hq)}
+  const hl=cur===0||p.step===cur||(cur===2&&p.base),pending=cur>0&&p.step>cur;
+  for(const m of p.mats){m.transparent=pending;m.opacity=pending?.45:1;m.emissive.setHex(hl?0xf1d63d:0);m.emissiveIntensity=hl?.1+.22*pulse:0}
+ }
+ if(cur===5&&!drag&&idle>1.5)az+=dt*.25;
+ const ar=W/H,k=Math.max(1,1.3/ar);
+ dist+=(DIST[cur]*k*zoom-dist)*(1-Math.exp(-dt*3));
+ foc.lerp(new T.Vector3(...FOC[cur]),1-Math.exp(-dt*3));
+ cam.position.set(foc.x+dist*Math.sin(az)*Math.cos(el),foc.y+dist*Math.sin(el),foc.z+dist*Math.cos(az)*Math.cos(el));cam.lookAt(foc);
+ R.render(S,cam);requestAnimationFrame(tick);
+}
+go(0);requestAnimationFrame(tick);
+</script>
+</body>
+</html>
